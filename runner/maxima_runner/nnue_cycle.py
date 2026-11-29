@@ -35,6 +35,28 @@ def save(path, value):
     atomic_text(path, json.dumps(value, sort_keys=True) + '\n')
 
 
+def test_options(values):
+    """Normalize typed or UCI wire settings before checking test symmetry."""
+    options = dict(values)
+    for name in ('Threads', 'Hash', 'SyzygyProbeLimit'):
+        if name in options:
+            value = options[name]
+            if isinstance(value, str) and value.isascii() and value.isdecimal():
+                value = int(value)
+            if type(value) is not int:
+                raise ValueError('invalid numeric test setting')
+            options[name] = value
+    for name in ('OwnBook', 'Ponder', 'UseExperience', 'UCI_AnalyseMode'):
+        if name in options:
+            value = options[name]
+            if isinstance(value, str) and value.lower() in ('true', 'false'):
+                value = value.lower() == 'true'
+            if type(value) is not bool:
+                raise ValueError('invalid boolean test setting')
+            options[name] = value
+    return options
+
+
 def validate_test(result, state, recipe):
     """Recompute whole-pair SPRT and legally replay PGNs before promotion."""
     report = json.loads(checked(result['report']).read_text())
@@ -96,7 +118,7 @@ def validate_test(result, state, recipe):
             if len(metadata) != 2:
                 raise ValueError('missing applied test settings')
             for item, model in zip(metadata, models):
-                options = dict(item['options'])
+                options = test_options(item['options'])
                 if (item.get('models', {}).get('EvalFile') != model
                         or options.pop('EvalFile', None) != model['path']
                         or options.get('Threads') != 1 or options.get('Hash') != recipe['hash_mb']

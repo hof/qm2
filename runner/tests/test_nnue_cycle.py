@@ -181,6 +181,25 @@ class cycle_tests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'PGN'):
             cycle.validate_test(result,state,recipe)
 
+    def test_wire_settings_preserve_validation_and_reject_unsafe_values(self):
+        result, report, state, recipe = self.match()
+        for game in report['games']:
+            for engine in game['engines']:
+                for name, value in list(engine['options'].items()):
+                    if type(value) is bool:
+                        engine['options'][name] = str(value).lower()
+                    elif type(value) is int:
+                        engine['options'][name] = str(value)
+        result['report'] = self.file('wire-report', report)
+        self.assertEqual(cycle.validate_test(result, state, recipe), 'accept_h1')
+        for name, value in (('Threads', '2'), ('Hash', '32'), ('OwnBook', 'true'),
+                            ('SyzygyProbeLimit', '5'), ('Ponder', 'false-ish')):
+            broken = copy.deepcopy(report)
+            broken['games'][0]['engines'][0]['options'][name] = value
+            result['report'] = self.file('unsafe-report', broken)
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                cycle.validate_test(result, state, recipe)
+
     def test_changed_pgn_or_extra_games_cannot_promote(self):
         result, report, state, recipe = self.match()
         path=Path(result['pgn']['path']);path.write_text(path.read_text()+'*\n\n')
