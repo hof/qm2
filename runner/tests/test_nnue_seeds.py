@@ -78,6 +78,25 @@ class seed_tests(unittest.TestCase):
         second=nnue_seeds.select(game,min_ply=0)[0]['source_game']
         self.assertEqual(first,second)
 
+    def test_gradual_swing_preserves_leading_histories_within_the_observation_window(self):
+        for color in (chess.WHITE, chess.BLACK):
+            game, before = self.game(color)
+            for ply, node in enumerate(game.mainline()):
+                if ply in (before + 2, before + 4):
+                    value = -60 if ply == before + 2 else -160
+                    node.set_eval(chess.engine.PovScore(chess.engine.Cp(value), chess.WHITE), 30)
+            starts = nnue_seeds.select(game, min_ply=0, max_gap=4)
+            self.assertTrue(starts)
+            self.assertEqual({item['selection']['after_ply'] for item in starts}, {before + 4})
+            self.assertEqual({len(item['moves']) for item in starts}, {before, before + 2})
+            self.assertEqual(len({item['source_game'] for item in starts}), 1)
+            for item in starts:
+                board = chess.Board(item['initial_fen'])
+                for move in item['moves']:
+                    board.push_uci(move)
+                self.assertEqual(board.fen(en_passant='fen'), item['fen'])
+            self.assertFalse(nnue_seeds.select(game, min_ply=0, max_gap=2))
+
 
     def test_scan_deduplicates_copied_games_and_load_rejects_fen_mismatch(self):
         game,_=self.game()

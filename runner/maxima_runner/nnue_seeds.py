@@ -61,16 +61,23 @@ def select(game, *, equal_cp=50, swing_cp=150, min_depth=16, min_ply=16, max_gap
     family = game_family(game, initial_fen)
     selected = []
     for index in range(stable_observations - 1, len(observations) - 1):
-        before, after = observations[index:index + 2]
+        before = observations[index]
         stable = observations[index + 1 - stable_observations:index + 1]
         if any(abs(item[1]) > equal_cp for item in stable):
             continue
         if any(right[0] - left[0] > max_gap for left, right in zip(stable, stable[1:])):
             continue
         ply, score, depth = before
-        later, changed, changed_depth = after
-        if abs(score) > equal_cp or abs(changed - score) < swing_cp or later - ply > max_gap:
+        after = None
+        for observation in observations[index + 1:]:
+            if observation[0] - ply > max_gap:
+                break
+            if abs(observation[1] - score) >= swing_cp:
+                after = observation
+                break
+        if after is None:
             continue
+        later, changed, changed_depth = after
         if later not in roots or roots[later][2] > max_pieces:
             continue
         for distance in preceding_plies:

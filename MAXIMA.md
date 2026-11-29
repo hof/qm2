@@ -1901,6 +1901,8 @@ generation; existing datasets, settings and checkpoints are not rewritten.
 `nnue:seeds <PGN-or-directory> --output starts.json --player <engine-name>`
 selects replayable starting histories near evaluation swings in annotated games.
 Selection thresholds, minimum depth and per-game limits are configurable. This
+includes cumulative swings across the configured observation window, so a
+gradual decline can qualify without a single large move-to-move score jump. The
 selector reads search evaluations attached before the annotated move, as in
 runner experience archives; those scores select starts and never become new
 training labels. `nnue:selfplay --start-positions starts.json` and
