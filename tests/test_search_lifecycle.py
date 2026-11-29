@@ -168,6 +168,33 @@ class search_lifecycle_tests(unittest.TestCase):
                     engine.send("quit")
                     engine.wait_for_exit()
 
+    def test_single_worker_interruption_keeps_completed_result(self):
+        with running_engine() as engine:
+            engine.send("setoption name Threads value 1")
+            engine.send("setoption name Hash value 16")
+            engine.send("setoption name OwnBook value false")
+            initial = "rnbqk2r/p4ppp/2pbpn2/3p4/3P4/N2BP3/PPPN1PPP/R1BQ1RK1 w kq - 4 9"
+            history = []
+            for moves in ([], ["e3e4", "d5e4"], ["d3e4", "d6a3"], ["b2a3", "d8d4"]):
+                history.extend(moves)
+                engine.send("position fen " + initial + (" moves " + " ".join(history) if history else ""))
+                start = len(engine.transcript)
+                engine.send("go nodes 5000")
+                best = engine.wait_for_bestmove().split()[1]
+                lines = engine.transcript[start:]
+                exact = [line.split() for line in lines if line.startswith("info depth ")
+                         and " score " in line and " pv " in line
+                         and "lowerbound" not in line and "upperbound" not in line]
+                self.assertTrue(exact, lines)
+                completed = exact[-1]
+                self.assertEqual(best, completed[completed.index("pv") + 1], lines)
+                status = next(line.split() for line in lines
+                              if line.startswith("info string search_result "))
+                self.assertEqual(status[3], "complete", lines)
+                self.assertEqual(int(completed[2]), int(status[status.index("completed_depth") + 1]))
+            engine.send("quit")
+            engine.wait_for_exit()
+
     def test_a_timed_search_names_the_rule_that_stopped_it(self):
         with running_engine() as engine:
             engine.send("position startpos")

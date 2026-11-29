@@ -149,7 +149,7 @@ int main() {
     success &= test_root_reporting(1, 0, 0, "fallback", nullptr);
     success &= test_root_reporting(1, 1, 1, "partial", "score cp 100 lowerbound");
     success &= test_root_reporting(2, 0, 1, "complete", "score cp 100 nodes");
-    success &= test_root_reporting(2, 1, 2, "partial", "score cp 200 lowerbound");
+    success &= test_root_reporting(2, 1, 1, "complete", "score cp 100 nodes");
     success &= test_root_reporting(3, 0, 2, "complete", "score cp 200 nodes");
     for (int value : {100, -100, score::MATE - 3, -score::MATE + 3}) {
         success &= test_partial_bounds(value, false);

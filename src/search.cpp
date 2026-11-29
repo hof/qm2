@@ -589,7 +589,7 @@ void search_t::iterative_deepening() {
         result_score = score;
         result_flag = score::EXACT;
         result_source = result_source_t::complete;
-        if (team) {
+        if (team || wild == 0) {
             completed_search.score = score;
             completed_search.depth = depth;
             completed_search.sel_depth = sel_depth;
@@ -673,6 +673,11 @@ void search_t::iterative_deepening() {
             break;
         }
         last_score = score;
+    }
+    // An interrupted aspiration pass may replace the root move with a fail-low
+    // bound. Keep the last completed decision, as SMP selection already does.
+    if (!team && wild == 0 && interrupted) {
+        restore_completed(completed_search);
     }
     if (stack->pv_count > 0) {
         if (stack->pv_count > 1) {
