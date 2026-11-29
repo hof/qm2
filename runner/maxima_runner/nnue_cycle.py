@@ -329,7 +329,10 @@ class training_cycle:
             return True
         except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired):
             state['hold'] = 'fault'
-            self.notify('Self-training paused after a cycle failure at ' + stage + '. Inspect the private stage logs; online runner safety remains active.', alert=True)
+            activity = {'generate': 'position generation', 'train': 'GPU training',
+                        'verify': 'candidate verification', 'test': 'SPRT',
+                        'promote': 'champion deployment', 'advance': 'next-batch preparation'}[stage]
+            self.notify('Self-training paused: ' + activity + ' failed.', alert=True)
             raise
 
 
