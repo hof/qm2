@@ -206,7 +206,7 @@ struct correction_history_t {
 #include "hashtable.h"
 class search_t;
 
-int scale_network_score(int raw, const board_t & board, int halfmoves);
+int scale_network_score(int raw, int halfmoves);
 int evaluate(search_t * search, const tt_hit_t * tt = nullptr, int * deferred_raw_eval = nullptr);
 
 // Halfmove clocks 0..13 share score bounds; later clocks use buckets of eight.

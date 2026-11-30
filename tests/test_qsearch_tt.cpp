@@ -160,7 +160,7 @@ bool test_raw_eval_reuse() {
                     entry >= 2 ? cached_raw : score::INVALID);
             }
             const int expected = scale_network_score(cached ? cached_raw : raw,
-                search->brd, clock);
+                clock);
             success &= check("qsearch must reuse raw TT eval independently of bounds",
                 search->qsearch(-score::INF, score::INF, 0) == expected
                 && search->nodes == 0);

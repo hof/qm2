@@ -89,7 +89,7 @@ int main() {
         auto flipped = std::make_unique<search_t>(original->brd.to_string().c_str());
         nnue::accumulator_t accumulator;
         const int expected = scale_network_score(flipped->evaluation_network->evaluate(flipped->brd, accumulator),
-            flipped->brd, flipped->brd.stack->fifty_count);
+            flipped->brd.stack->fifty_count);
         // A trained network need not have exact color-flip symmetry.
         success &= evaluate(flipped.get()) == expected;
         original->brd.do_flip();

@@ -387,16 +387,14 @@ The native v1 file is 11,552,745 bytes, with a 177-byte description and
 dense payload. It uses version `0x4d584e31`, architecture `0x484b4132` and
 transformer `0x484d3031` identifiers. The loader validates native size and identifiers before loading.
 Other native models can be selected through `EvalFile`. Training and export do
-not activate a model automatically. Runtime evaluation scaling remains calibrated
-to the trained model as described below.
+not activate a model automatically.
 
-The static evaluation applies the network's own NNUE-path scaling:
-`raw * (641 + material / 32 - 4 * clock) / 1024 + 28`, then
-`* (100 - clock) / 100`, in network units (208 per pawn), converted to
-centipawns. Material counts both sides' non-pawn material plus twice the pawn
-value per pawn (126/781/825/1276/2538 for P/N/B/R/Q). Correction history is
-added afterwards without clock damping. Scores are side-to-move relative and
-clamped below the tablebase range.
+The static evaluation leaves material-dependent scoring to the network. It applies
+`raw * (1024 - 4 * clock) / 1024 + 28`, then `* (100 - clock) / 100`,
+with the halfmove clock clamped to 0..100, in network units (208 per pawn),
+converted to centipawns. At clock zero the raw score receives only the tempo
+bonus. Correction history is added afterwards without clock damping. Scores are
+side-to-move relative and clamped below the tablebase range.
 
 The default model is `maxima-halfka.nnue`. Initial `isready` loads it
 before the clock starts; `MAXIMA_EVAL_FILE` overrides discovery, otherwise the

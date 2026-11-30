@@ -23,17 +23,12 @@
 #include "nnue.h"
 #include <algorithm>
 
-// The network's own scale: material, tempo and shuffle damping follow the
-// NNUE path of the evaluation that trained alongside this network.
-int scale_network_score(int raw, const board_t & board, int halfmoves) {
-    constexpr int pawn = 126, knight = 781, bishop = 825, rook = 1276, queen = 2538, tempo = 28;
+// Material-dependent evaluation is learned by the network. Apply only
+// tempo and rule-50 clock adjustments to its output.
+int scale_network_score(int raw, int halfmoves) {
+    constexpr int tempo = 28;
     const int clock = std::clamp(halfmoves, 0, 100);
-    const int material = 2 * pawn * popcnt0(board.bb[WPAWN] | board.bb[BPAWN])
-        + knight * popcnt0(board.bb[WKNIGHT] | board.bb[BKNIGHT])
-        + bishop * popcnt0(board.bb[WBISHOP] | board.bb[BBISHOP])
-        + rook * popcnt0(board.bb[WROOK] | board.bb[BROOK])
-        + queen * popcnt0(board.bb[WQUEEN] | board.bb[BQUEEN]);
-    const int value = raw * (641 + material / 32 - 4 * clock) / 1024 + tempo;
+    const int value = raw * (1024 - 4 * clock) / 1024 + tempo;
     return nnue::to_centipawns(value * (100 - clock) / 100);
 }
 
@@ -46,7 +41,7 @@ int evaluate(search_t * search, const tt_hit_t * tt, int * deferred_raw_eval) {
         return search->corrected_static_eval(search->stack->eval_result);
     }
     assert(search->evaluation_network);
-    const int result = scale_network_score(search->neural_static_score(tt, deferred_raw_eval), search->brd,
+    const int result = scale_network_score(search->neural_static_score(tt, deferred_raw_eval),
         search->brd.stack->fifty_count);
     search->stack->eval_result = result;
     return search->corrected_static_eval(result);

@@ -164,15 +164,15 @@ int main() {
     auto & neural = *neural_storage;
     // The synthetic network's output bias gives every position this raw score.
     constexpr int raw = 208;
-    const int start_score = scale_network_score(raw, neural.brd, 0);
+    const int start_score = scale_network_score(raw, 0);
     success &= check(evaluate(&neural) == start_score && neural.neural_static_score() == raw,
         "NNUE score must use the network");
-    // Scaling uses only material and the clock, never another evaluator.
+    // A constant network output must remain independent of material.
     auto queen_storage = std::make_unique<search_t>("7k/8/8/8/8/8/3Q4/K7 w - - 0 1");
     const int queen_score = evaluate(queen_storage.get());
-    success &= check(queen_score > 0 && queen_score < start_score
+    success &= check(queen_score > 0 && queen_score == start_score
         && queen_storage->neural_static_score() == raw,
-        "Less material must scale the same raw score down");
+        "Material must not rescale the network output");
     int previous = queen_score;
     for (int clock : {1, 50, 99}) {
         const std::string position = "7k/8/8/8/8/8/3Q4/K7 w - - " + std::to_string(clock) + " 1";
@@ -189,7 +189,7 @@ int main() {
     {
         const char * cached_fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 8 1";
         auto cached = std::make_unique<search_t>(cached_fen);
-        success &= check(evaluate(cached.get()) == scale_network_score(raw, cached->brd, 8),
+        success &= check(evaluate(cached.get()) == scale_network_score(raw, 8),
             "Initial neural cache score must be scaled at its own clock");
         const U64 key = cached->brd.stack->tt_key;
         std::array<move_t, 4> cycle;
@@ -202,7 +202,7 @@ int main() {
         }
         success &= check(cached->brd.stack->tt_key == key && cached->brd.stack->fifty_count == 12,
             "A reversible cycle must revisit the board across a rule50 bucket boundary");
-        success &= check(evaluate(cached.get()) == scale_network_score(raw, cached->brd, 12)
+        success &= check(evaluate(cached.get()) == scale_network_score(raw, 12)
             && cached->neural_static_score() == raw
             && !cached->evaluation_accumulators[cached->brd.ply].ready[0]
             && !cached->evaluation_accumulators[cached->brd.ply].ready[1],
@@ -212,7 +212,7 @@ int main() {
         // Isolate worker-local invalidation: shared TT evaluation can otherwise
         // legitimately leave this freshly initialized accumulator lazy.
         trans_table::clear();
-        success &= check(evaluate(cached.get()) == scale_network_score(raw, cached->brd, 8)
+        success &= check(evaluate(cached.get()) == scale_network_score(raw, 8)
             && cached->evaluation_accumulators[0].ready[0]
             && cached->evaluation_accumulators[0].ready[1],
             "Search reinitialization must discard its previous neural cache");
@@ -237,7 +237,7 @@ int main() {
     trans_table::clear(); // the engine clears cached evaluations on every model change
     auto extreme_storage = std::make_unique<search_t>(fen);
     auto & extreme = *extreme_storage;
-    const int extreme_score = scale_network_score(score::TABLEBASE - 1, extreme.brd, 0);
+    const int extreme_score = scale_network_score(score::TABLEBASE - 1, 0);
     success &= check(evaluate(&extreme) == std::min(extreme_score, score::TABLEBASE - MAX_PLY - 1)
         && extreme.neural_static_score() == score::TABLEBASE - 1,
         "Corrected evaluation must stay below the decisive band without changing raw NNUE");

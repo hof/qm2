@@ -127,7 +127,7 @@ bool compare(search_t & search) {
     if (!search.brd.in_check()) {
         success &= evaluate(&search)
             == search.corrected_static_eval(scale_network_score(reference_score,
-                search.brd, search.brd.stack->fifty_count));
+                search.brd.stack->fifty_count));
     }
     if (!success) {
         std::cerr << fen << ": reference=" << reference_score << " full=" << recomputed
