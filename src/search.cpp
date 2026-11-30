@@ -1489,8 +1489,12 @@ int search_t::pvs_root(int alpha, int beta, int depth) {
         rmove->add_nodes(nodes - nodes_before);
         if (stop_all) {
             return alpha;
-        } else if (score > best) {
-            best = score;
+        }
+        best = std::max(best, score);
+
+        // Keep the first move on fail-low. A larger upper bound from a later
+        // move does not prove it is better; only an alpha raise can do that.
+        if (i == 0 || score > alpha) {
             result_score = score;
             result_depth = report_depth;
             result_source = result_source_t::partial;

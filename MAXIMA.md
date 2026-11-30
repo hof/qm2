@@ -579,6 +579,11 @@ The engine result snapshot carries the same provenance, bounds and counters.
 for example, interruption before evaluating a new root move can leave the previous
 completed iteration selected.
 
+Root search keeps the first move as its PV candidate on fail-low. A later move
+replaces it only when its score strictly exceeds alpha; a numerically larger
+upper bound alone cannot reorder the PV. Failed aspiration windows widen and
+re-search without treating those bounds as exact move rankings.
+
 Standard single-worker search retains its last completed exact iteration when
 later work is interrupted, matching SMP result selection. An unfinished
 aspiration pass cannot replace that move with a fail-low alternative. Before

@@ -137,6 +137,49 @@ bool test_partial_bounds(int value, bool fail_low) {
     return success;
 }
 
+// Root bounds can be compared numerically without proving a better move.
+class root_bound_search_t : public search_t {
+    int first_score;
+    int later_score;
+    bool interrupt;
+public:
+    root_bound_search_t(int first, int later, bool stop) : search_t(start_fen),
+        first_score(first), later_score(later), interrupt(stop) {
+        init_root_moves();
+        root.move_count = 3;
+    }
+    int pvs(int, int, int, bool = false) override {
+        ++nodes;
+        stack->pv_count = 0;
+        const int index = (stack - 1)->move_count;
+        if (interrupt && index == 3) {
+            stop_all = true;
+            return 0;
+        }
+        return -(index == 1 ? first_score : later_score);
+    }
+};
+
+bool test_root_bound_selection(int alpha, int beta, bool interrupt, bool replace) {
+    root_bound_search_t search(alpha - 1, alpha, interrupt);
+    std::ostringstream output;
+    auto * original = std::cout.rdbuf(output.rdbuf());
+    // With replace=true, both scores beat the actual window's lower edge.
+    const int result = search.pvs_root(alpha - (replace ? 2 : 0), beta, 1);
+    std::cout.rdbuf(original);
+    const auto expected = search.root.moves[replace ? 1 : 0].move.to_compact();
+    const bool success = search.stack->best_move.to_compact() == expected
+        && search.stack->pv_count > 0
+        && search.stack->pv_moves[0].to_compact() == expected
+        && search.result_score == (replace ? alpha : alpha - 1)
+        && result == alpha;
+    if (!success) {
+        std::cerr << "root move selection confused a fail-low bound with an alpha raise:\n"
+            << output.str();
+    }
+    return success;
+}
+
 }
 
 int main() {
@@ -154,6 +197,12 @@ int main() {
     for (int value : {100, -100, score::MATE - 3, -score::MATE + 3}) {
         success &= test_partial_bounds(value, false);
         success &= test_partial_bounds(value, true);
+    }
+    for (int alpha : {134, -134}) {
+        success &= test_root_bound_selection(alpha, alpha + 24, false, false);
+        success &= test_root_bound_selection(alpha, alpha + 24, true, false);
+        success &= test_root_bound_selection(alpha, alpha + 24, false, true);
+        success &= test_root_bound_selection(alpha, alpha, false, true);
     }
     return success ? EXIT_SUCCESS : EXIT_FAILURE;
 }
